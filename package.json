@@ -1,0 +1,14 @@
+{
+  "name": "nfe-xml-analyzer",
+  "version": "1.0.0",
+  "description": "Leitor e Analisador de XML de NF-e (SEFAZ 4.00) 100% client-side para demonstracao de portfolio.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "vitest run --environment jsdom"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1",
+    "vitest": "^2.1.8"
+  }
+}
