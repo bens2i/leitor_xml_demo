@@ -11,6 +11,20 @@ export const EVENT_ROOT_TAGS = new Set([
   'procInutNFe',
 ]);
 
+const NFSE_ROOT_TAGS = new Set([
+  'NFSe',
+  'Nfse',
+  'CompNfse',
+  'ListaNfse',
+  'ConsultarNfseResposta',
+  'ConsultarNfseRpsResposta',
+  'ConsultarNfseServicoPrestadoResposta',
+  'ConsultarNfseServicoTomadoResposta',
+  'EnviarLoteRpsResposta',
+  'GerarNfseResposta',
+  'Rps',
+]);
+
 export const PAYMENT_METHOD_MAP = Object.freeze({
   '01': 'Dinheiro',
   '02': 'Cheque',
@@ -157,9 +171,21 @@ export function parseNFeXml(xmlString, arquivoOrigem = '') {
 
   const infNFeEl = getFirstElement(doc, 'infNFe');
   if (!infNFeEl) {
+    const isNfse =
+      NFSE_ROOT_TAGS.has(rootTag) ||
+      Boolean(getFirstElement(doc, 'InfNfse') || getFirstElement(doc, 'infNFSe') || getFirstElement(doc, 'CompNfse'));
+
+    if (isNfse) {
+      return {
+        status: 'INVALID',
+        reason: 'XML de NFS-e (serviços) não suportado. Aceita apenas NF-e de produtos/mercadorias (SEFAZ 4.00).',
+        arquivoOrigem,
+      };
+    }
+
     return {
       status: 'INVALID',
-      reason: `XML não corresponde a uma NF-e válida (tag <infNFe> ausente; raiz <${rootTag}>).`,
+      reason: `XML não corresponde a uma NF-e de produtos válida (tag <infNFe> ausente; raiz <${rootTag}>). Aceita apenas NF-e de mercadorias (SEFAZ 4.00), não NFS-e de serviços.`,
       arquivoOrigem,
     };
   }

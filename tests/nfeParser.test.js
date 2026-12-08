@@ -274,6 +274,16 @@ describe('nfeParser.js', () => {
     expect(resChave.reason).toContain('chave');
   });
 
+  it('rejeita XML de NFS-e (servicos) como INVALID com mensagem explicita', () => {
+    const nfseXml = `<?xml version="1.0" encoding="UTF-8"?>
+<CompNfse xmlns="http://www.abrasf.org.br/nfse.xsd">
+  <Nfse><InfNfse><Numero>123</Numero></InfNfse></Nfse>
+</CompNfse>`;
+    const result = parseNFeXml(nfseXml, 'servico_123.xml');
+    expect(result.status).toBe('INVALID');
+    expect(result.reason).toMatch(/NFS-e.*serviços/i);
+  });
+
   it('mapeia exatamente a tabela oficial fechada de meios de pagamento (tPag) com fallback Outros', () => {
     expect(Object.keys(PAYMENT_METHOD_MAP)).toHaveLength(13);
     expect(getPaymentMethodLabel('01')).toBe('Dinheiro');
