@@ -3,11 +3,424 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leitor e Analisador de XML de NF-e — Modo Demonstração</title>
+  <title>Analisador de XML de NF-e (SEFAZ 4.00) — Modo Demonstração</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="./styles/custom.css" />
 </head>
-<body>
-  <div id="app"></div>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased">
+  <!-- Banner permanente de privacidade e demonstracao (Topo da pagina) -->
+  <div
+    role="status"
+    class="sticky top-0 z-30 border-b border-amber-500/30 bg-amber-950/90 px-4 py-2.5 text-center text-xs font-medium text-amber-100 backdrop-blur"
+  >
+    <span class="mr-1.5 inline-block rounded bg-amber-500/20 px-1.5 py-0.5 font-bold uppercase tracking-wider text-amber-300">
+      Demo Local
+    </span>
+    Modo Demonstração — Processamento 100% local no navegador. Nenhum arquivo é enviado a servidores e nenhum dado fica salvo após fechar ou atualizar a página.
+  </div>
+
+  <!-- Cabecalho principal -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15 font-mono text-sm font-extrabold text-emerald-400">
+            NF
+          </div>
+          <h1 class="text-xl font-bold tracking-tight text-white sm:text-2xl">
+            Analisador de XML de NF-e
+          </h1>
+          <span class="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+            SEFAZ 4.00
+          </span>
+        </div>
+        <p class="mt-1 text-sm text-slate-400">
+          Painel executivo client-side para fornecedores, radar de variação de preços, tributos e agenda de vencimentos.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          id="btn-load-sample"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-sm transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+        >
+          <span>⚡</span>
+          <span>Carregar Lote de Exemplo</span>
+        </button>
+
+        <button
+          id="btn-reset-session"
+          type="button"
+          class="hidden inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm font-medium text-slate-300 transition hover:border-rose-500/50 hover:bg-rose-950/40 hover:text-rose-200"
+        >
+          Limpar Sessão
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <!-- Area de Upload / Drag-and-Drop com aviso permanente -->
+    <section
+      id="upload-section"
+      aria-label="Importação de arquivos XML e ZIP"
+      class="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
+    >
+      <div
+        id="dropzone"
+        tabindex="0"
+        role="button"
+        aria-label="Arraste arquivos XML ou ZIP aqui, ou clique para selecionar"
+        class="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 bg-slate-950/60 px-6 py-8 text-center transition hover:border-cyan-500/60 hover:bg-slate-900/60"
+      >
+        <div class="flex h-12 w-12 items-center justify-center rounded-full border border-cyan-500/30 bg-cyan-500/10 text-2xl">
+          📂
+        </div>
+        <h2 class="mt-3 text-base font-semibold text-white">
+          Arraste múltiplos arquivos <span class="font-mono text-cyan-400">.xml</span> ou <span class="font-mono text-cyan-400">.zip</span> de NF-e aqui
+        </h2>
+        <p class="mt-1 text-xs text-slate-400">
+          Eventos de cancelamento/inutilização e chaves duplicadas são filtrados automaticamente sem interromper o lote.
+        </p>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
+          <label
+            for="file-input"
+            class="cursor-pointer rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-4 py-2 text-xs font-semibold text-cyan-200 transition hover:bg-cyan-500/25"
+          >
+            Selecionar Arquivos (.xml / .zip)
+          </label>
+          <input
+            id="file-input"
+            type="file"
+            accept=".xml,.zip"
+            multiple
+            class="sr-only"
+          />
+          <button
+            id="btn-load-sample-inline"
+            type="button"
+            class="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+          >
+            Testar com 12 NF-es de Exemplo
+          </button>
+        </div>
+
+        <p class="mt-4 max-w-2xl rounded-lg border border-amber-500/25 bg-amber-950/40 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+          <strong>Privacidade garantida:</strong> Modo Demonstração — Processamento 100% local no navegador. Nenhum arquivo é enviado a servidores e nenhum dado fica salvo após fechar ou atualizar a página.
+        </p>
+      </div>
+
+      <!-- Banner resumo do ultimo lote processado -->
+      <div id="batch-status-container" class="mt-4 hidden"></div>
+    </section>
+
+    <!-- Estado vazio inicial -->
+    <section
+      id="empty-state"
+      class="rounded-2xl border border-slate-800 bg-slate-900/40 px-6 py-14 text-center"
+    >
+      <p class="mx-auto max-w-xl text-sm text-slate-400">
+        Nenhuma NF-e carregada na memória desta sessão ainda. Clique em
+        <strong class="text-emerald-400">Carregar Lote de Exemplo</strong> para explorar instantaneamente
+        os 4 KPIs, gráficos interativos, Radar de Variação de Preços, Agenda de Vencimentos e exportação Excel/CSV — ou arraste seus próprios XMLs acima.
+      </p>
+    </section>
+
+    <!-- Painel Executivo (exibido quando ha NF-es carregadas) -->
+    <div id="dashboard-content" class="hidden space-y-6">
+      <!-- Barra de Filtros Globais e Exportacao -->
+      <section
+        id="controls-bar"
+        class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col gap-1">
+            <label for="filter-supplier" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Fornecedor
+            </label>
+            <select
+              id="filter-supplier"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            >
+              <option value="">Todos os fornecedores</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label for="filter-month" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Mês de Emissão
+            </label>
+            <select
+              id="filter-month"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            >
+              <option value="">Todos os meses</option>
+            </select>
+          </div>
+
+          <button
+            id="btn-clear-filters"
+            type="button"
+            class="mt-4 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
+          >
+            Limpar Filtros
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            id="csv-dataset-select"
+            aria-label="Tabela para exportação CSV"
+            class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none"
+          >
+            <option value="Notas">CSV: Notas</option>
+            <option value="Itens">CSV: Itens</option>
+            <option value="Radar_Precos">CSV: Radar_Precos</option>
+            <option value="Vencimentos">CSV: Vencimentos</option>
+          </select>
+
+          <button
+            id="btn-export-csv"
+            type="button"
+            class="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 transition hover:border-cyan-500/50 hover:bg-slate-700"
+          >
+            Exportar .CSV
+          </button>
+
+          <button
+            id="btn-export-xlsx"
+            type="button"
+            class="rounded-lg bg-cyan-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400"
+          >
+            Exportar .XLSX (4 abas)
+          </button>
+        </div>
+      </section>
+
+      <!-- 4 Cards de KPI -->
+      <section
+        id="kpi-container"
+        aria-label="Indicadores principais"
+        class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      ></section>
+
+      <!-- Abas da Interface (Lista Fechada - Secao 5.4) -->
+      <nav
+        id="tabs-nav"
+        aria-label="Seções do painel"
+        class="flex flex-wrap gap-2 border-b border-slate-800 pb-3"
+      >
+        <button
+          type="button"
+          data-tab="visao-geral"
+          class="tab-btn rounded-lg px-4 py-2 text-sm font-semibold transition"
+        >
+          Visão Geral
+        </button>
+        <button
+          type="button"
+          data-tab="radar-precos"
+          class="tab-btn rounded-lg px-4 py-2 text-sm font-semibold transition"
+        >
+          Radar de Preços
+        </button>
+        <button
+          type="button"
+          data-tab="vencimentos"
+          class="tab-btn rounded-lg px-4 py-2 text-sm font-semibold transition"
+        >
+          Vencimentos
+        </button>
+        <button
+          type="button"
+          data-tab="notas-itens"
+          class="tab-btn rounded-lg px-4 py-2 text-sm font-semibold transition"
+        >
+          Notas &amp; Itens
+        </button>
+      </nav>
+
+      <!-- ABA 1: Visao Geral -->
+      <section id="tab-visao-geral" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+            <h3 class="text-sm font-semibold text-white">Evolução Mensal de Compras &amp; Impostos</h3>
+            <p class="mt-0.5 text-xs text-slate-400">Consolidado por mês de emissão (vNF vs impostos destacados)</p>
+            <div class="chart-box mt-4">
+              <canvas id="chart-monthly"></canvas>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+            <h3 class="text-sm font-semibold text-white">Ranking de Fornecedores (Top Emitentes)</h3>
+            <p class="mt-0.5 text-xs text-slate-400">Participação financeira acumulada por emitente</p>
+            <div class="chart-box mt-4">
+              <canvas id="chart-suppliers"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <h3 class="text-sm font-semibold text-white">Composição Tributária Destacada</h3>
+          <p class="mt-0.5 text-xs text-slate-400">Distribuição entre ICMS, COFINS, PIS, IPI e ICMS-ST</p>
+          <div class="mt-4 grid grid-cols-1 items-center gap-6 md:grid-cols-2">
+            <div class="chart-box-donut">
+              <canvas id="chart-tax"></canvas>
+            </div>
+            <div id="tax-legend" class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: Radar de Precos -->
+      <section id="tab-radar-precos" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <input
+              id="radar-search"
+              type="search"
+              placeholder="Buscar produto, EAN, código ou fornecedor..."
+              class="w-72 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+            />
+            <select
+              id="radar-filter"
+              aria-label="Filtrar variação de preços"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            >
+              <option value="todos">Todos os itens recorrentes</option>
+              <option value="altas">Somente em alta (+)</option>
+              <option value="quedas">Somente em queda (-)</option>
+              <option value="unidade-divergente">Alerta de unidade divergente</option>
+            </select>
+          </div>
+          <span id="radar-counter" class="text-xs font-medium text-slate-400"></span>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-900 text-xs uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Produto / Chave</th>
+                <th class="px-4 py-3 font-semibold">Fornecedor</th>
+                <th class="px-4 py-3 font-semibold">Unidade</th>
+                <th class="px-4 py-3 text-center font-semibold">Ocorr.</th>
+                <th class="px-4 py-3 text-right font-semibold">1º Preço</th>
+                <th class="px-4 py-3 text-right font-semibold">Últ. Preço</th>
+                <th class="px-4 py-3 text-right font-semibold">Min / Max</th>
+                <th class="px-4 py-3 text-right font-semibold">Variação</th>
+              </tr>
+            </thead>
+            <tbody id="radar-tbody" class="text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ABA 3: Vencimentos -->
+      <section id="tab-vencimentos" class="tab-panel hidden space-y-6">
+        <div id="payments-summary" class="grid grid-cols-1 gap-4 md:grid-cols-3"></div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-white">Fluxo de Vencimentos por Data</h3>
+              <p class="mt-0.5 text-xs text-slate-400">Duplicatas (cobr/dup) e pagamentos sem duplicata na data de emissão</p>
+            </div>
+            <select
+              id="payments-origem-filter"
+              aria-label="Filtrar origem de pagamento"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-slate-100 focus:border-cyan-500 focus:outline-none"
+            >
+              <option value="todos">Todas as origens</option>
+              <option value="DUPLICATA">Somente DUPLICATA</option>
+              <option value="PAGAMENTO_SEM_DUPLICATA">Somente PAGAMENTO_SEM_DUPLICATA</option>
+            </select>
+          </div>
+          <div class="chart-box mt-4">
+            <canvas id="chart-payments"></canvas>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-900 text-xs uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3 font-semibold">Vencimento</th>
+                <th class="px-4 py-3 font-semibold">NF-e</th>
+                <th class="px-4 py-3 font-semibold">Fornecedor</th>
+                <th class="px-4 py-3 font-semibold">Parcela / Meio</th>
+                <th class="px-4 py-3 font-semibold">Origem</th>
+                <th class="px-4 py-3 text-right font-semibold">Valor</th>
+              </tr>
+            </thead>
+            <tbody id="payments-tbody" class="text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ABA 4: Notas & Itens -->
+      <section id="tab-notas-itens" class="tab-panel hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <input
+            id="notes-search"
+            type="search"
+            placeholder="Buscar por número NF, chave, fornecedor, CNPJ ou produto..."
+            class="w-full max-w-md rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:border-cyan-500 focus:outline-none"
+          />
+          <span id="notes-counter" class="text-xs font-medium text-slate-400"></span>
+        </div>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
+          <table class="min-w-full text-left text-sm">
+            <thead class="bg-slate-900 text-xs uppercase tracking-wider text-slate-400">
+              <tr>
+                <th class="px-4 py-3 font-semibold">NF-e</th>
+                <th class="px-4 py-3 font-semibold">Emissão</th>
+                <th class="px-4 py-3 font-semibold">Emitente</th>
+                <th class="px-4 py-3 text-center font-semibold">Itens</th>
+                <th class="px-4 py-3 text-right font-semibold">Impostos</th>
+                <th class="px-4 py-3 text-right font-semibold">Valor Total</th>
+                <th class="px-4 py-3 text-right font-semibold">Detalhes</th>
+              </tr>
+            </thead>
+            <tbody id="notes-tbody" class="text-xs"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Drawer Lateral de Raio-X da NF-e -->
+  <div
+    id="drawer-overlay"
+    class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Detalhes da Nota Fiscal"
+  >
+    <div id="drawer-backdrop" class="absolute inset-0"></div>
+    <aside
+      id="drawer-panel"
+      class="absolute right-0 top-0 h-full w-full max-w-2xl overflow-y-auto border-l border-slate-800 bg-slate-950 shadow-2xl"
+    >
+      <div id="drawer-content"></div>
+    </aside>
+  </div>
+
+  <footer class="mt-12 border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
+    Leitor e Analisador de XML de NF-e (SEFAZ 4.00) · 100% Client-Side · Zero persistência de dados
+  </footer>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>
