@@ -1,1 +1,5 @@
-// Testes unitarios de kpiCalculator (esqueleto inicial)
+import { describe, it } from 'vitest';
+
+describe('kpiCalculator.js', () => {
+  it.todo('aguardando implementacao do modulo kpiCalculator');
+});

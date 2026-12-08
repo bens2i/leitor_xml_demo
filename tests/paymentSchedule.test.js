@@ -1,1 +1,5 @@
-// Testes unitarios de paymentSchedule (esqueleto inicial)
+import { describe, it } from 'vitest';
+
+describe('paymentSchedule.js', () => {
+  it.todo('aguardando implementacao do modulo paymentSchedule');
+});
